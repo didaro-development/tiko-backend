@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import os
 import secrets
 import sqlite3
@@ -17,7 +19,7 @@ MAX_ATTEMPTS = 5
 
 
 def dev_mode() -> bool:
-    return os.getenv("TIKO_DEV_OTP", os.getenv("TIKO_DEV_MODE", "1")) != "0"
+    return os.getenv("TIKO_DEV_OTP", os.getenv("TIKO_DEV_MODE", "0")) == "1"
 
 
 def _public_user(row) -> UserOut:
@@ -187,7 +189,10 @@ def create_mcp_key(user_id: str, name: str) -> McpKeyOut:
 
 
 def _reset_hash(email: str, code: str) -> str:
-    return hashlib.sha256(f"reset:{email}:{code}".encode("utf-8")).hexdigest()
+    # The reset code is emailed to the user, so every caller knows it. Only a hash
+    # keyed with the server secret proves the code was issued by us.
+    key = os.getenv("TIKO_SECRET", "tiko-reset").encode("utf-8")
+    return hmac.new(key, f"reset:{email}:{code}".encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def forgot_password(email: str) -> str | None:
@@ -228,3 +233,7 @@ def reset_password(email: str, code: str, password: str) -> None:
             (security.hash_password(password), now, email),
         )
         conn.execute("DELETE FROM password_resets WHERE email = ?", (email,))
+        user = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        if user:
+            conn.execute("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", (now, user["id"]))
+            conn.execute("UPDATE api_keys SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", (now, user["id"]))

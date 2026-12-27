@@ -12,6 +12,7 @@ PASSWORD = "Tiko-Test-Passw0rd!"
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("TIKO_DB", str(tmp_path / "test.db"))
     monkeypatch.setenv("TIKO_SECRET", "test-secret")
+    monkeypatch.setenv("TIKO_DEV_MODE", "1")
     app = create_app()
     with TestClient(app) as test_client:
         yield test_client

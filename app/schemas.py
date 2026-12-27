@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 TaskStatus = Literal["todo", "in_progress", "done", "failed"]
 TaskPriority = Literal["none", "low", "medium", "high", "urgent"]
@@ -44,14 +44,16 @@ def _validate_iso_date(value: str | None) -> str | None:
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-    name: str = Field(min_length=1, max_length=80)
+    name: str | None = Field(default=None, max_length=80)
+    display_name: str | None = Field(default=None, max_length=80)
 
-    @field_validator("name")
-    @classmethod
-    def check_name(cls, v: str) -> str:
-        res = _strip_non_empty(v)
-        assert res is not None
-        return res
+    @model_validator(mode="after")
+    def check_name(self):
+        value = _strip_non_empty(self.name or self.display_name or "")
+        if not value:
+            raise ValueError("Name is required")
+        self.name = value
+        return self
 
 
 class LoginRequest(BaseModel):
@@ -130,6 +132,8 @@ class WorkspaceCreate(BaseModel):
     id: str | None = Field(default=None, min_length=8, max_length=64)
     name: str = Field(min_length=1, max_length=80)
     kind: WorkspaceKind = "organization"
+    description: str = Field(default="", max_length=400)
+    color: str = Field(default="", max_length=20)
 
     @field_validator("name")
     @classmethod
@@ -143,6 +147,8 @@ class WorkspaceOut(BaseModel):
     id: str
     name: str
     kind: WorkspaceKind = "organization"
+    description: str = ""
+    color: str = ""
     owner_id: str
     role: Role
     created_at: int
@@ -229,7 +235,10 @@ class SectionCreate(BaseModel):
     id: str | None = Field(default=None, min_length=4, max_length=64)
     life_side_id: str | None = None
     name: str = Field(min_length=1, max_length=80)
+    icon: str = Field(default="", max_length=40)
+    color: str = Field(default="", max_length=20)
     sort_order: int = 0
+    is_collapsed: bool = False
 
     @field_validator("name")
     @classmethod
@@ -244,7 +253,10 @@ class SectionOut(BaseModel):
     user_id: str
     life_side_id: str | None
     name: str
+    icon: str = ""
+    color: str = ""
     sort_order: int
+    is_collapsed: bool = False
     created_at: int
     updated_at: int
 
@@ -594,11 +606,21 @@ class TaskTriageLogOut(BaseModel):
 
 
 class SyncPushRequest(BaseModel):
-    tasks: list[dict[str, Any]] = Field(default_factory=list)
-    life_sides: list[dict[str, Any]] = Field(default_factory=list)
-    goals: list[dict[str, Any]] = Field(default_factory=list)
-    habits: list[dict[str, Any]] = Field(default_factory=list)
-    routines: list[dict[str, Any]] = Field(default_factory=list)
+    tasks: list[dict[str, Any]] = Field(default_factory=list, max_length=2000)
+    life_sides: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+    sections: list[dict[str, Any]] = Field(default_factory=list, max_length=1000)
+    goals: list[dict[str, Any]] = Field(default_factory=list, max_length=1000)
+    habits: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+    habit_logs: list[dict[str, Any]] = Field(default_factory=list, max_length=5000)
+    routines: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+
+
+class SectionUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    icon: str | None = Field(default=None, max_length=40)
+    color: str | None = Field(default=None, max_length=20)
+    sort_order: int | None = None
+    is_collapsed: bool | None = None
 
 
 class MessageOut(BaseModel):

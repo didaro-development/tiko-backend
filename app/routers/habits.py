@@ -124,13 +124,14 @@ def log_habit(habit_id: str, payload: HabitLogCreate, user: CurrentUser):
         if not existing:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Habit not found")
         conn.execute(
-            """INSERT INTO habit_logs (id, habit_id, user_id, log_date, value, completed, note, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """INSERT INTO habit_logs (id, habit_id, user_id, log_date, value, completed, note, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(habit_id, log_date) DO UPDATE SET
                    value = excluded.value,
                    completed = excluded.completed,
-                   note = excluded.note""",
-            (log_id, habit_id, user["id"], payload.log_date, payload.value, int(payload.completed), payload.note, now),
+                   note = excluded.note,
+                   updated_at = excluded.updated_at""",
+            (log_id, habit_id, user["id"], payload.log_date, payload.value, int(payload.completed), payload.note, now, now),
         )
         row = conn.execute(
             "SELECT * FROM habit_logs WHERE habit_id = ? AND log_date = ?",

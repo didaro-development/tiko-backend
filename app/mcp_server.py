@@ -30,10 +30,7 @@ def _active_user_id() -> str:
             ).fetchone()
             if row:
                 return row["user_id"]
-        row = conn.execute("SELECT id FROM users ORDER BY created_at LIMIT 1").fetchone()
-        if not row:
-            raise ValueError("No Tiko user found. Register an account first.")
-        return row["id"]
+        raise ValueError("Set TIKO_MCP_API_KEY to a valid Tiko API key to use MCP tools")
 
 
 def _json(data: Any) -> str:
@@ -589,7 +586,10 @@ def get_family_adherence(workspace_id: str | None = None) -> str:
     with connect() as conn:
         if workspace_id:
             workspaces = conn.execute(
-                "SELECT id, name FROM workspaces WHERE id = ?", (workspace_id,)
+                """SELECT w.id, w.name FROM workspaces w
+                   JOIN workspace_members m ON m.workspace_id = w.id
+                   WHERE w.id = ? AND m.user_id = ? AND w.kind = 'family'""",
+                (workspace_id, uid),
             ).fetchall()
         else:
             workspaces = conn.execute(

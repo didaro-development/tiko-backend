@@ -37,7 +37,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register_user(payload: RegisterRequest, request: Request):
     return register(
-        payload.email, payload.password, payload.name,
+        payload.email, payload.password, payload.name or payload.display_name or "",
         request.app.state.secret, request.app.state.token_ttl,
     )
 

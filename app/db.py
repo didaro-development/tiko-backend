@@ -249,6 +249,24 @@ def init_db() -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with connect() as conn:
         conn.executescript(SCHEMA)
+        # Lightweight forward migrations for existing databases.
+        for table, column, ddl in (
+            ("workspaces", "description", "TEXT NOT NULL DEFAULT ''"),
+            ("workspaces", "color", "TEXT NOT NULL DEFAULT ''"),
+            ("sections", "icon", "TEXT NOT NULL DEFAULT ''"),
+            ("sections", "color", "TEXT NOT NULL DEFAULT ''"),
+            ("sections", "is_collapsed", "INTEGER NOT NULL DEFAULT 0"),
+            ("life_sides", "goal_contribution", "TEXT NOT NULL DEFAULT ''"),
+            ("life_sides", "deleted_at", "INTEGER"),
+            ("sections", "deleted_at", "INTEGER"),
+            ("goals", "deleted_at", "INTEGER"),
+            ("habits", "deleted_at", "INTEGER"),
+            ("routines", "deleted_at", "INTEGER"),
+            ("habit_logs", "updated_at", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+            if column not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
 @contextmanager

@@ -44,8 +44,8 @@ def create_workspace(payload: WorkspaceCreate, user: CurrentUser):
         if conn.execute("SELECT 1 FROM workspaces WHERE id = ?", (workspace_id,)).fetchone():
             raise HTTPException(status.HTTP_409_CONFLICT, "Workspace already exists")
         conn.execute(
-            "INSERT INTO workspaces (id, name, kind, owner_id, created_at) VALUES (?, ?, ?, ?, ?)",
-            (workspace_id, payload.name.strip(), payload.kind, user["id"], now),
+            "INSERT INTO workspaces (id, name, kind, description, color, owner_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (workspace_id, payload.name.strip(), payload.kind, payload.description.strip(), payload.color, user["id"], now),
         )
         conn.execute(
             "INSERT INTO workspace_members (workspace_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)",
@@ -55,6 +55,8 @@ def create_workspace(payload: WorkspaceCreate, user: CurrentUser):
         id=workspace_id,
         name=payload.name.strip(),
         kind=payload.kind,
+        description=payload.description.strip(),
+        color=payload.color,
         owner_id=user["id"],
         role="owner",
         created_at=now,
@@ -66,7 +68,7 @@ def create_workspace(payload: WorkspaceCreate, user: CurrentUser):
 def list_workspaces(user: CurrentUser):
     with connect() as conn:
         rows = conn.execute(
-            """SELECT w.id, w.name, w.kind, w.owner_id, m.role, w.created_at
+            """SELECT w.id, w.name, w.kind, w.description, w.color, w.owner_id, m.role, w.created_at
                FROM workspaces w JOIN workspace_members m ON m.workspace_id = w.id
                WHERE m.user_id = ? ORDER BY w.created_at""",
             (user["id"],),
@@ -206,6 +208,8 @@ def accept_invite(payload: InviteAccept, user: CurrentUser):
         id=ws["id"],
         name=ws["name"],
         kind=ws["kind"],
+        description=ws["description"],
+        color=ws["color"],
         owner_id=ws["owner_id"],
         role=invite["role"],
         created_at=ws["created_at"],
