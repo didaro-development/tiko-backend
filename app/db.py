@@ -220,6 +220,21 @@ CREATE TABLE IF NOT EXISTS task_triage_logs (
     created_at INTEGER NOT NULL
 );
 
+-- Selective sharing: an owner grants one workspace member read access to one
+-- of their records (a folder, task, goal, habit or routine). Sharing a folder
+-- implies its sections and the tasks, goals, habits and routines inside it.
+CREATE TABLE IF NOT EXISTS shares (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    grantee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    entity_type TEXT NOT NULL CHECK (entity_type IN ('life_side', 'section', 'task', 'goal', 'habit', 'routine')),
+    entity_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    revoked_at INTEGER,
+    UNIQUE (workspace_id, owner_id, grantee_id, entity_type, entity_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_api_keys_user ON api_keys(user_id);
 CREATE INDEX IF NOT EXISTS idx_invitations_email ON invitations(email);
@@ -234,6 +249,8 @@ CREATE INDEX IF NOT EXISTS idx_tasks_workspace ON tasks(workspace_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_scheduled_date ON tasks(scheduled_date);
 CREATE INDEX IF NOT EXISTS idx_tasks_updated_at ON tasks(updated_at);
 CREATE INDEX IF NOT EXISTS idx_triage_task ON task_triage_logs(task_id);
+CREATE INDEX IF NOT EXISTS idx_shares_grantee ON shares(grantee_id, revoked_at);
+CREATE INDEX IF NOT EXISTS idx_shares_owner ON shares(owner_id, workspace_id);
 """
 
 

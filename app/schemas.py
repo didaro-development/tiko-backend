@@ -625,3 +625,40 @@ class SectionUpdate(BaseModel):
 
 class MessageOut(BaseModel):
     message: str
+
+
+# ---- Selective sharing ----
+
+ShareEntityType = Literal["life_side", "section", "task", "goal", "habit", "routine"]
+
+
+class ShareCreate(BaseModel):
+    workspace_id: str = Field(min_length=4, max_length=64)
+    grantee_id: str = Field(min_length=4, max_length=64)
+    entity_type: ShareEntityType
+    entity_id: str = Field(min_length=1, max_length=64)
+
+
+class ShareOut(BaseModel):
+    id: str
+    workspace_id: str
+    owner_id: str
+    grantee_id: str
+    grantee_name: str = ""
+    entity_type: ShareEntityType
+    entity_id: str
+    entity_title: str = ""
+    created_at: int
+
+
+class SharedItemOut(BaseModel):
+    """A record another member shared with the caller (read-only view)."""
+
+    owner_id: str
+    owner_name: str
+    entity_type: ShareEntityType
+    entity_id: str
+    entity_title: str
+    workspace_id: str
+    data: dict[str, Any]
+

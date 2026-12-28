@@ -15,6 +15,7 @@ from .routers import (
     habits,
     life_sides,
     routines,
+    shares,
     sync,
     tasks,
     workspaces,
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
 
     application.include_router(auth.router)
     application.include_router(workspaces.router)
+    application.include_router(shares.router)
     application.include_router(tasks.router)
     application.include_router(life_sides.router)
     application.include_router(goals.router)
